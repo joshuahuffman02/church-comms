@@ -20,7 +20,7 @@ import { ChannelPicker, type PickerPlacement } from "@/components/channel-picker
 import { FeatureVideoButton } from "@/components/feature-video-button";
 import { comingSunday } from "@/lib/week";
 import { atMidnight } from "@/lib/engine/dates";
-import { getSessionUser } from "@/lib/authz";
+import { getSessionUser, requireStaffPage } from "@/lib/authz";
 import { effectiveOwnerId } from "@/lib/tasks";
 import { isEditor } from "@/lib/roles";
 import { classifyByTags, type TagRule } from "@/lib/tag-rules";
@@ -64,6 +64,7 @@ const fmtActivityTime = (d: Date) =>
   });
 
 export default async function RequestDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requireStaffPage();
   const { id } = await params;
   const [request, activeUsers, activeChannels, activeTemplates, me, tagRuleRows, activityRows] = await Promise.all([
     db.request.findUnique({

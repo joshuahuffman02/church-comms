@@ -1,5 +1,6 @@
+import { requireStaffPage } from "@/lib/authz";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Building2,
@@ -10,7 +11,6 @@ import {
   RefreshCw,
   TriangleAlert,
 } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   roomBookingConflictIds,
@@ -70,9 +70,7 @@ export default async function RoomDetail({
   params: Promise<{ id: string }>;
   searchParams: Promise<SearchParams>;
 }) {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
-
+  await requireStaffPage();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const showAll = firstParam(query.view) === "all";
   const now = new Date();

@@ -3,10 +3,12 @@ import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { parseDateInput } from "@/lib/engine/dates";
 import { generateDeliverablesForRequest } from "@/lib/plan-service";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getSessionUser } from "@/lib/authz";
 import { logRequestActivity } from "@/lib/activity";
 import type { SessionUser } from "@/lib/authz";
+import { allowPublicIntake, clientIpFromHeaders, honeypotTripped } from "@/lib/intake-guard";
 
 // PUBLIC, unauthenticated endpoint — every field below is untrusted input.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -69,6 +71,27 @@ function validateBasics(basics: IntakeBasics): IntakeFormState | null {
     message: "A few details still need attention. Your draft is still here.",
     fieldErrors,
   };
+}
+
+const BLOCKED_MESSAGE =
+  "We couldn't send this request. Please refresh the page and try again, or contact the church office.";
+const RATE_LIMITED_MESSAGE =
+  "We've received a lot of requests in the last hour. Your draft is saved; please try again later, or sign in to submit now.";
+
+/**
+ * Abuse checks for signed-out submissions (honeypot + hourly limits). Returns
+ * an error message to show, or null when the submission may proceed.
+ * Signed-in users are never limited.
+ */
+async function publicIntakeBlocked(
+  fd: FormData,
+  sessionUser: SessionUser | null,
+): Promise<string | null> {
+  if (sessionUser) return null;
+  if (honeypotTripped(fd)) return BLOCKED_MESSAGE;
+  const ip = clientIpFromHeaders(await headers());
+  if (!allowPublicIntake(ip)) return RATE_LIMITED_MESSAGE;
+  return null;
 }
 
 async function createIntake(
@@ -165,6 +188,7 @@ export async function submitIntake(fd: FormData) {
   const sessionUser = await getSessionUser();
   const basics = readBasics(fd, sessionUser);
   if (validateBasics(basics)) redirect("/submit?error=1");
+  if (await publicIntakeBlocked(fd, sessionUser)) redirect("/submit?error=1");
   return createIntake(fd, sessionUser, basics);
 }
 
@@ -180,5 +204,7 @@ export async function submitIntakeWithState(
   const basics = readBasics(fd, sessionUser);
   const invalid = validateBasics(basics);
   if (invalid) return invalid;
+  const blocked = await publicIntakeBlocked(fd, sessionUser);
+  if (blocked) return { message: blocked };
   return createIntake(fd, sessionUser, basics);
 }

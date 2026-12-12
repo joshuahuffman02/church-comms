@@ -1,6 +1,7 @@
 import { auth } from "./auth";
 import { db } from "./db";
-import { hasRole, isAdmin, isEditor, parseRoles } from "./roles";
+import { redirect } from "next/navigation";
+import { hasRole, isAdmin, isEditor, isStaff, parseRoles } from "./roles";
 
 /**
  * Authorization helpers for server actions / server components.
@@ -71,4 +72,36 @@ export async function requireEditor(): Promise<SessionUser> {
   const user = await requireUser();
   if (!isEditor(user.roles)) throw new Error("Forbidden");
   return user;
+}
+
+/** Internal staff (any role except portal-only requester). */
+export async function requireStaff(): Promise<SessionUser> {
+  const user = await requireUser();
+  if (!isStaff(user.roles)) throw new Error("Forbidden");
+  return user;
+}
+
+/**
+ * Page guard for staff-only server components. Signed-out visitors go to
+ * /login and portal-only requesters go to /my-requests. This backs up the
+ * proxy so a proxy bypass or misconfiguration can't expose staff views.
+ */
+export async function requireStaffPage(callbackPath?: string): Promise<SessionUser> {
+  const user = await getSessionUser();
+  if (!user) {
+    redirect(callbackPath ? `/login?callbackUrl=${encodeURIComponent(callbackPath)}` : "/login");
+  }
+  if (!isStaff(user.roles)) redirect("/my-requests");
+  return user;
+}
+
+/**
+ * Route-handler guard for staff-only downloads (the /exports/* files).
+ * Returns a 401/403 Response to send back, or null when the caller is staff.
+ */
+export async function staffRouteGuard(): Promise<Response | null> {
+  const user = await getSessionUser();
+  if (!user) return new Response("Unauthorized", { status: 401 });
+  if (!isStaff(user.roles)) return new Response("Forbidden", { status: 403 });
+  return null;
 }

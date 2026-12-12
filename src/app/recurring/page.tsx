@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/authz";
+import { getSessionUser, requireStaffPage } from "@/lib/authz";
 import { isAdmin, isEditor } from "@/lib/roles";
 import { atMidnight } from "@/lib/engine/dates";
 import { cadenceSummary, type SeriesLike } from "@/lib/recurrence";
@@ -21,6 +21,7 @@ export default async function RecurringPage({
 }: {
   searchParams: Promise<{ created?: string | string[] }>;
 }) {
+  await requireStaffPage("/recurring");
   const params = await searchParams;
   const createdId = Array.isArray(params.created) ? params.created[0] : params.created;
   const today = atMidnight(new Date());

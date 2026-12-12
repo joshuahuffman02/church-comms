@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/authz";
 import { getGuardrails } from "@/lib/guardrails-service";
 import { buildGuardrailOverview } from "@/lib/guardrails";
 import { GuardrailInfoSummary, GuardrailList } from "@/components/guardrail-list";
@@ -27,6 +28,7 @@ function SummaryCard({ label, value, detail, tone = "slate" }: {
 }
 
 export default async function GuardrailsPage() {
+  await requireStaffPage("/guardrails");
   const today = new Date();
   const guardrails = await getGuardrails(today);
   const overview = buildGuardrailOverview(guardrails, today);

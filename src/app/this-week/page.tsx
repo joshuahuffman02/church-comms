@@ -10,11 +10,12 @@ import { addDays, atMidnight } from "@/lib/engine/dates";
 import { ThisWeekBoard } from "@/components/this-week-board";
 import { WelcomeCard } from "@/components/welcome-card";
 import { PROMOTABLE_REQUEST_STATUSES } from "@/lib/status";
-import { getSessionUser } from "@/lib/authz";
+import { getSessionUser, requireStaffPage } from "@/lib/authz";
 import { isAdmin, isEditor } from "@/lib/roles";
 import { loadAnnouncementVideoLineup } from "@/lib/announcement-video";
 
 export default async function ThisWeek() {
+  await requireStaffPage("/this-week");
   const today = new Date();
   const { start, end } = weekRange(today);
   const endExclusive = addDays(end, 1);

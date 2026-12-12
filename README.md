@@ -225,6 +225,12 @@ Do not commit real church data, `.env` files, SQLite databases, backups, or
 Planning Center credentials. Report private security issues using the process in
 `SECURITY.md`.
 
+The public `/submit` form has a hidden honeypot field and accepts at most 10
+signed-out submissions per client IP and 40 overall per hour (signed-in users
+are not limited). The counters are in memory and reset when the app restarts.
+Per-IP counting uses `X-Forwarded-For`, so put the app behind a reverse proxy
+that sets it if the form is reachable from the internet.
+
 ## License
 
 Copyright (c) 2026 Josh Huffman.

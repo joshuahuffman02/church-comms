@@ -5,6 +5,7 @@ import { syncRooms, type SyncRoomsResult } from "@/lib/pco-rooms-sync";
 import { generateAllSeries } from "@/actions/recurring";
 import { syncGoogleCalendar, type GoogleSyncResult } from "@/lib/google-intake";
 import { generateMissingTentativePlans } from "@/lib/plan-service";
+import { cronSecretMatches } from "@/lib/cron-auth";
 
 // Scheduled auto-sync endpoint. The middleware (src/proxy.ts) lets `api/cron`
 // through without a user session, so this route guards ITSELF with CRON_SECRET.
@@ -19,26 +20,27 @@ export const dynamic = "force-dynamic";
  * Returns false when CRON_SECRET is unset (the endpoint is then closed to all).
  */
 function authorized(req: NextRequest): boolean {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return false;
-
   const header = req.headers.get("authorization") ?? "";
   const bearer = header.startsWith("Bearer ") ? header.slice(7).trim() : null;
   const key = req.nextUrl.searchParams.get("key");
 
-  return bearer === secret || key === secret;
+  // Constant-time comparison; false when CRON_SECRET is unset.
+  return cronSecretMatches(bearer) || cronSecretMatches(key);
 }
 
 async function handle(req: NextRequest): Promise<NextResponse> {
   if (!authorized(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  // The sync entry points re-check the secret themselves (they are exported
+  // server actions), so hand them the configured one.
+  const cronKey = process.env.CRON_SECRET ?? "";
 
   try {
     // Always roll the recurring series forward (safe/idempotent — it only
     // creates dates that don't already have an occurrence). Runs whether or not
     // PCO is configured, so standing items keep generating on their own.
-    const series = await generateAllSeries();
+    const series = await generateAllSeries(cronKey);
 
     // Google Calendar intake — independent of PCO and isolated, so a Google
     // fetch failure can't fail the rest of the sync. This only refreshes the
@@ -59,7 +61,7 @@ async function handle(req: NextRequest): Promise<NextResponse> {
     if (!pcoConfigured()) {
       return NextResponse.json({ ok: true, series, google, plans, pco: "not configured" });
     }
-    const counts = await syncApprovedPcoEvents();
+    const counts = await syncApprovedPcoEvents(cronKey);
 
     // Also mirror Rooms/Resources + their future bookings. Isolated so a rooms
     // failure (its own endpoints / rate limit) can't fail the event sync — we

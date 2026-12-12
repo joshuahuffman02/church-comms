@@ -41,7 +41,7 @@ import {
   type ScheduleLockLite,
 } from "@/lib/schedule-locks";
 import { addDays } from "@/lib/engine/dates";
-import { getSessionUser } from "@/lib/authz";
+import { getSessionUser, requireStaffPage } from "@/lib/authz";
 import { isEditor } from "@/lib/roles";
 
 const fmt = (date: Date) =>
@@ -478,6 +478,7 @@ export default async function OutputPage({
   params: Promise<{ key: string }>;
   searchParams: Promise<OutputSearchParams>;
 }) {
+  await requireStaffPage();
   const [{ key }, query] = await Promise.all([params, searchParams]);
   const requestedWeek = firstParam(query.week);
   const focusedWeek = /^\d{4}-\d{2}-\d{2}$/.test(requestedWeek) ? requestedWeek : null;

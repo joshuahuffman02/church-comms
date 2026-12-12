@@ -1,5 +1,5 @@
+import { requireStaffPage } from "@/lib/authz";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   ArrowRight,
   Building2,
@@ -9,7 +9,6 @@ import {
   MapPin,
   RefreshCw,
 } from "lucide-react";
-import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { pcoConfigured } from "@/lib/pco";
 import { roomScheduleEnd } from "@/lib/room-schedule";
@@ -90,9 +89,7 @@ function Metric({
 }
 
 export default async function RoomsIndex() {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
-
+  await requireStaffPage("/rooms");
   const now = new Date();
   const nextWeek = roomScheduleEnd(now, 7);
 

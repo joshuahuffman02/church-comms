@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/authz";
+import { getSessionUser, requireStaffPage } from "@/lib/authz";
 import { isEditor } from "@/lib/roles";
 import { atMidnight } from "@/lib/engine/dates";
 import { PipelineBoard, type DeliverableCard, type PipelineFilters } from "@/components/pipeline-board";
@@ -34,6 +34,7 @@ export default async function PipelinePage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await requireStaffPage("/pipeline");
   const initialFilters = pipelineFiltersFromParams(await searchParams);
   const user = await getSessionUser();
   if (!user) redirect("/login");
