@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Security: upgrade nodemailer 9.1.1 to 10.6.6 (major). Every release up to
+  10.1.3 has published advisories (addressparser recipient confusion, SMTP
+  injection and DoS issues). Outbound email code is unchanged.
 - Security: upgrade Next.js 16.2.7 to 16.5.1 (proxy bypass GHSA-6gpp-xcg3-4w24,
   image-optimizer and `use cache` RCE advisories) and next-auth to
   5.0.0-beta.32 (GHSA-8fpg-xm3f-6cx3 fail-open auth checks). Also bumps
