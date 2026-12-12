@@ -16,6 +16,21 @@
 /** Roles that count as "can do the everyday comms work" (editor or better). */
 const EDITORISH = new Set(["admin", "editor", "triager", "designer", "publisher"]);
 
+/**
+ * Internal staff roles: everyone except portal-only requesters (the role a
+ * Planning Center sign-in auto-provisions). Viewers and legacy roles count as
+ * staff so read-only staff keep their calendar, schedule and export views.
+ */
+const STAFF_ROLES = new Set([
+  "admin",
+  "editor",
+  "viewer",
+  "triager",
+  "designer",
+  "publisher",
+  "approver",
+]);
+
 /** Coerce the Json `roles` column (string[] | unknown) into a clean string[]. */
 export function parseRoles(roles: unknown): string[] {
   if (Array.isArray(roles)) return roles.filter((r): r is string => typeof r === "string");
@@ -39,4 +54,13 @@ export function isEditor(roles: string[]): boolean {
 export function hasRole(roles: string[], required: string[]): boolean {
   if (roles.includes("admin")) return true;
   return required.some((r) => roles.includes(r));
+}
+
+/**
+ * True if the user is internal staff (any role other than portal-only
+ * requester). Staff-only pages and exports use this; requesters only get the
+ * My Requests portal.
+ */
+export function isStaff(roles: string[]): boolean {
+  return roles.some((r) => STAFF_ROLES.has(r));
 }

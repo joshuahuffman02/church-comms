@@ -2,6 +2,7 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/authz";
+import { cronSecretMatches } from "@/lib/cron-auth";
 import { logRequestActivity } from "@/lib/activity";
 import { atMidnight } from "@/lib/engine/dates";
 import { ministryCreateData } from "@/lib/ministries";
@@ -341,7 +342,18 @@ export async function testPcoConnection(): Promise<{ ok: boolean; message: strin
  * Throws when PCO is unconfigured or unreachable (the caller catches it).
  * Returns `{ created, updated }` counts.
  */
-export async function syncApprovedPcoEvents(): Promise<{
+export async function syncApprovedPcoEvents(cronKey: string): Promise<{
+  created: number;
+  updated: number;
+}> {
+  // Exported from a "use server" module, so it is also a callable server
+  // action. Only the cron route (which holds CRON_SECRET) may run it directly;
+  // the admin button goes through forcePcoSync.
+  if (!cronSecretMatches(cronKey)) throw new Error("Unauthorized");
+  return runApprovedPcoSync();
+}
+
+async function runApprovedPcoSync(): Promise<{
   created: number;
   updated: number;
 }> {
@@ -420,7 +432,7 @@ export async function forcePcoSync(): Promise<{
     throw new Error("Planning Center isn't connected yet — add credentials first.");
   }
 
-  const { created, updated } = await syncApprovedPcoEvents();
+  const { created, updated } = await runApprovedPcoSync();
 
   // Mirror rooms too, but never let a rooms hiccup fail the event sync.
   let roomsNote = "";

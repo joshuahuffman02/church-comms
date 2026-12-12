@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/authz";
+import { getSessionUser, requireStaffPage } from "@/lib/authz";
 import {
   focusMyTasks,
   myTasks,
@@ -231,6 +231,7 @@ export default async function MyTasksPage({
 }: {
   searchParams: Promise<{ view?: string }>;
 }) {
+  await requireStaffPage("/my-tasks");
   const me = await getSessionUser();
   if (!me) redirect("/login");
 

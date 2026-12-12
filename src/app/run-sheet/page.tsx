@@ -1,6 +1,5 @@
-import { redirect } from "next/navigation";
+import { requireStaffPage } from "@/lib/authz";
 import Link from "next/link";
-import { auth } from "@/lib/auth";
 import { buildRunSheet, type RunSheetItem } from "@/lib/run-sheet";
 import { comingSunday } from "@/lib/week";
 import { addDays, atMidnight, parseDateInput } from "@/lib/engine/dates";
@@ -151,9 +150,7 @@ export default async function RunSheetPage({
 }: {
   searchParams: Promise<{ sunday?: string }>;
 }) {
-  const session = await auth();
-  if (!session?.user) redirect("/login");
-
+  await requireStaffPage("/run-sheet");
   const params = await searchParams;
   const parsed = params.sunday ? parseDateInput(params.sunday) : null;
   const sunday = parsed ? comingSunday(parsed) : comingSunday(new Date());

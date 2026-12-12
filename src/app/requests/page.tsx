@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { getSessionUser } from "@/lib/authz";
+import { getSessionUser, requireStaffPage } from "@/lib/authz";
 import { atMidnight } from "@/lib/engine/dates";
 import { isEditor } from "@/lib/roles";
 import { RequestsTable, type RequestFilters, type RequestRow } from "@/components/requests-table";
@@ -38,6 +38,7 @@ export default async function RequestsIndex({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await requireStaffPage("/requests");
   const initialFilters = requestFiltersFromParams(await searchParams);
   const user = await getSessionUser();
   if (!user) redirect("/login");

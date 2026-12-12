@@ -1,6 +1,7 @@
 "use server";
 import { db } from "@/lib/db";
 import { requireEditor, requireAdmin, type SessionUser } from "@/lib/authz";
+import { cronSecretMatches } from "@/lib/cron-auth";
 import { logRequestActivity } from "@/lib/activity";
 import { planEvent, toPrismaDeliverables } from "@/lib/engine/persist";
 import { activeChannelConfig } from "@/lib/plan-service";
@@ -475,7 +476,10 @@ export async function deleteSeries(id: string): Promise<void> {
  * let the caller (e.g. the cron route) log how much was created. Auth is the
  * caller's responsibility (the cron route guards itself with CRON_SECRET).
  */
-export async function generateAllSeries(): Promise<{ series: number; created: number }> {
+export async function generateAllSeries(cronKey: string): Promise<{ series: number; created: number }> {
+  // Exported from a "use server" module, so it is also a callable server
+  // action: require the cron route's CRON_SECRET.
+  if (!cronSecretMatches(cronKey)) throw new Error("Unauthorized");
   const active = await db.recurringSeries.findMany({ where: { active: true }, select: { id: true } });
   let created = 0;
   for (const s of active) {

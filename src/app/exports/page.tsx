@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/authz";
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import {
@@ -232,6 +233,7 @@ export default async function ExportsPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
+  await requireStaffPage("/exports");
   const params = await searchParams;
   const currentSunday = comingSunday(new Date());
   const selectedSunday = exportSundayFromParam(firstParam(params.sunday), new Date());

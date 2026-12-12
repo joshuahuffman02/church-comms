@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { INTAKE_HONEYPOT_FIELD } from "@/lib/intake-guard";
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Clock3, Save, Sparkles, Trash2, TriangleAlert } from "lucide-react";
 import {
@@ -164,7 +165,10 @@ export function GuidedIntakeForm({
   }, [pending]);
 
   useEffect(() => {
-    if (!serverState.fieldErrors || Object.keys(serverState.fieldErrors).length === 0) return;
+    const hasFieldErrors =
+      !!serverState.fieldErrors && Object.keys(serverState.fieldErrors).length > 0;
+    // A message without field errors (e.g. the public-form hourly limit) is shown too.
+    if (!hasFieldErrors && !serverState.message) return;
     const frame = window.requestAnimationFrame(() => {
       setStep(0);
       setVisibleServerErrors(serverState.fieldErrors ?? {});
@@ -367,6 +371,15 @@ export function GuidedIntakeForm({
       </div>
 
       <div className="p-5 sm:p-7">
+        {!user && (
+          // Honeypot: hidden from people and assistive tech; bots that fill every field trip it.
+          <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+            <label>
+              Leave this field empty
+              <input type="text" name={INTAKE_HONEYPOT_FIELD} tabIndex={-1} autoComplete="off" defaultValue="" />
+            </label>
+          </div>
+        )}
         {(visibleServerMessage || Object.keys(clientErrors).length > 0) && (
           <div role="alert" className="mb-5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-bold text-rose-800">
             {visibleServerMessage || "A few details still need attention."}

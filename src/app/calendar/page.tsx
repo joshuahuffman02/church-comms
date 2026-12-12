@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { monthGrid, monthGridRange } from "@/lib/calendar";
 import {
@@ -30,6 +31,7 @@ function firstParam(value: string | string[] | undefined): string {
 }
 
 export default async function Calendar({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireStaffPage("/calendar");
   const query = await searchParams;
   const now = new Date();
   let year = now.getFullYear();

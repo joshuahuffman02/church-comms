@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { isStaff } from "./roles";
 
 function tokenId(token: Record<string, unknown>): string {
   return typeof token.id === "string" ? token.id : "";
@@ -11,16 +12,7 @@ function tokenRoles(token: Record<string, unknown>): string[] {
 }
 
 function portalOnly(roles: string[]): boolean {
-  const internalRoles = new Set([
-    "admin",
-    "editor",
-    "viewer",
-    "triager",
-    "designer",
-    "publisher",
-    "approver",
-  ]);
-  return !roles.some((role) => internalRoles.has(role));
+  return !isStaff(roles);
 }
 
 /**

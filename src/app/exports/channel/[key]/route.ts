@@ -1,3 +1,4 @@
+import { staffRouteGuard } from "@/lib/authz";
 import {
   buildChannelHandoff,
   exportSundayFromParam,
@@ -13,6 +14,10 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ key: string }> },
 ) {
+  // Staff-only download; checked here as well as in the proxy.
+  const denied = await staffRouteGuard();
+  if (denied) return denied;
+
   const { key } = await params;
   const channel = (await loadActiveExportChannels()).find((item) => item.key === key);
   if (!channel) return new Response("Active channel not found.", { status: 404 });

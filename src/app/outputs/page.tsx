@@ -1,3 +1,4 @@
+import { requireStaffPage } from "@/lib/authz";
 import Link from "next/link";
 import {
   channelsWithWeekCounts,
@@ -51,6 +52,7 @@ function UpcomingOutputRow({ touch }: { touch: OutputTouch }) {
 }
 
 export default async function OutputsIndex() {
+  await requireStaffPage("/outputs");
   const today = new Date();
   const [channels, upcoming] = await Promise.all([
     channelsWithWeekCounts(today),
